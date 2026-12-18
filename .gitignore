@@ -1,0 +1,8 @@
+# Output di build (contiene gli eseguibili e i dati scaricati; non va consegnata)
+/build/
+
+# File di sistema macOS
+.DS_Store
+
+# Archivio dati scaricato dal CMake (SFML/glm + dati del corso)
+data.zip
