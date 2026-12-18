@@ -44,6 +44,14 @@ che arriverà in una tappa dedicata). La scena mostra un primo piedistallo
 (un cubo) con un'opera sopra (il coniglio di Stanford), esplorabile con la
 camera in prima persona.
 
+### Tappa04 — Percorso della galleria: pavimento + piu' piedistalli
+Primo abbozzo dell'ambiente museo: un pavimento (un grande cubo appiattito)
+fa da camminamento e piu' piedistalli sono disposti in sequenza lungo il
+percorso, a coppie sinistra/destra, ciascuno con un'opera diversa (teapot,
+bunny, dragon, mushroom, apple, sphere). La camera passa a un frustum ampio
+(near/far fissi) con velocita' maggiore, adatta a muoversi in un ambiente
+esteso invece che attorno a un singolo oggetto.
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*

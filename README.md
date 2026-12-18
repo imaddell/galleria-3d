@@ -29,6 +29,7 @@ I comandi vanno lanciati **dalla radice del progetto** (così gli shader in
 ./build/Tappa01            # nessun argomento
 ./build/Tappa02            # nessun argomento
 ./build/Tappa03 build/data/   # richiede la cartella delle mesh .off
+./build/Tappa04 build/data/   # idem (galleria con piu' piedistalli)
 ```
 
 Dalla Tappa03 in poi il programma carica mesh `.off`: va passata la
@@ -63,6 +64,12 @@ base alle normali. Controlli:
 | `E` / `Q` | Sali / scendi |
 | `Esc` / chiusura finestra | Esce dal programma |
 
+### Tappa04
+Stessi comandi di Tappa03 (navigazione FPS: click per guardare, WASD per
+muoversi, E/Q su/giu'). La scena e' ora un percorso di galleria: un
+pavimento e piu' piedistalli disposti in sequenza, ciascuno con un'opera
+diversa.
+
 *(da espandere a ogni tappa: illuminazione, didascalie, modalità ispezione,
 switch shading, ecc.)*
 
@@ -83,6 +90,8 @@ progetto_fcg/
 │   └── Tappa02.cc      # + camera FPV con raw mouse (pan/tilt, dolly)
 ├── Tappa03/
 │   └── Tappa03.cc      # + caricamento mesh OFF (fcg::Mesh/GPUMesh, fcg::Shaders) e piedistallo con opera
+├── Tappa04/
+│   └── Tappa04.cc      # + percorso della galleria: pavimento e piu' piedistalli con opere
 └── ...
 ```
 
