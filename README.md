@@ -10,8 +10,7 @@ e cosa aggiunge ogni tappa: vedi `RELAZIONE.md`.
 
 Requisiti: CMake >= 3.5, compilatore C++20, connessione internet alla prima
 configurazione (il CMakeLists scarica da solo SFML 3.0.2, GLM 1.0.3 e i dati
-del corso — GLAD, header `fcg` e mesh `.off` — nello stesso modo usato nei
-laboratori).
+del corso — le mesh `.off` — nello stesso modo usato nei laboratori).
 
 ```bash
 cmake -B build -D CMAKE_BUILD_TYPE=Release
@@ -23,19 +22,18 @@ dentro `build/` (cartella non consegnata).
 
 ## Lancio
 
-```bash
-./build/Tappa01
-```
-
-Dalla tappa in cui si caricano le mesh in poi sarà necessario un argomento
-da riga di comando con la cartella dei modelli, come nei laboratori:
+I comandi vanno lanciati **dalla radice del progetto** (così gli shader in
+`risorse/` vengono trovati).
 
 ```bash
-./build/TappaNN <dirname>/
+./build/Tappa01            # nessun argomento
+./build/Tappa02            # nessun argomento
+./build/Tappa03 build/data/   # richiede la cartella delle mesh .off
 ```
 
-*(questa sezione va aggiornata ogni volta che una tappa cambia la riga di
-comando o aggiunge risorse da passare al programma)*
+Dalla Tappa03 in poi il programma carica mesh `.off`: va passata la
+cartella che le contiene. Lo script di build le scarica in `build/data/`,
+quindi l'argomento è `build/data/`.
 
 ## Comandi UI
 
@@ -52,29 +50,45 @@ comando o aggiunge risorse da passare al programma)*
 | Barra spaziatrice (tenuta premuta) | Dolly in avanti lungo la direzione di vista |
 | `LAlt` + barra spaziatrice | Dolly all'indietro |
 
-*(da espandere a ogni tappa: switch shading, modalità ispezione, rotazione
-luce, ecc.)*
+### Tappa03 (navigazione in stile FPS)
+La scena mostra un piedistallo con un'opera (una mesh 3D) sopra, colorata in
+base alle normali. Controlli:
+
+| Input | Azione |
+|---|---|
+| Click sinistro del mouse | Attiva/disattiva la cattura del mouse e la rotazione della vista (toggle) |
+| Movimento del mouse (a cattura attiva) | Pan/tilt della camera (orientamento dello sguardo) |
+| `W` / `S` | Avanti / indietro |
+| `A` / `D` | Spostamento laterale (strafe) sinistra / destra |
+| `E` / `Q` | Sali / scendi |
+| `Esc` / chiusura finestra | Esce dal programma |
+
+*(da espandere a ogni tappa: illuminazione, didascalie, modalità ispezione,
+switch shading, ecc.)*
 
 ## Struttura del repository
 
 ```
-galleria3d/
-├── CMakeLists.txt     # fetch SFML/glm/dati del corso + un add_executable per tappa
+progetto_fcg/
+├── CMakeLists.txt     # fetch SFML/glm + download mesh del corso, un add_executable per tappa
 ├── README.md          # questo file
 ├── RELAZIONE.md       # cosa fa il progetto, cosa aggiunge ogni tappa, problemi/soluzioni, crediti
-├── risorse/           # risorse condivise fra le tappe (shader, texture, modelli propri)
-│   └── shaders/       # shader_*.vert/frag dei laboratori, riusati dalla tappa che ne ha bisogno
+├── risorse/           # risorse condivise fra le tappe
+│   ├── glad/          # glad/gl.h (materiale del corso)
+│   ├── include/       # header fcg: matrices, mesh, hotshaders, trackball, rawmouse (materiale del corso)
+│   └── shaders/       # shader_*.vert/frag (materiale del corso)
 ├── Tappa01/
 │   └── Tappa01.cc      # finestra + contesto OpenGL + triangolo colorato
 ├── Tappa02/
 │   └── Tappa02.cc      # + camera FPV con raw mouse (pan/tilt, dolly)
+├── Tappa03/
+│   └── Tappa03.cc      # + caricamento mesh OFF (fcg::Mesh/GPUMesh, fcg::Shaders) e piedistallo con opera
 └── ...
 ```
 
 Si segue l'organizzazione manuale "a cartelle" prevista dalle linee guida
-del corso: ogni tappa è una cartella con i propri sorgenti/header,
-ottenuta copiando quella precedente e aggiungendo una funzionalità; il
-`CMakeLists.txt` di root resta unico e aggiunge un `add_executable` per
-ogni tappa via via che viene creata, così da avere sempre tutte le
-versioni intermedie accessibili e compilabili insieme con un solo
-comando, come richiesto.
+del corso: ogni tappa è una cartella con i propri sorgenti, ottenuta
+copiando quella precedente e aggiungendo una funzionalità; il
+`CMakeLists.txt` di root resta unico e aggiunge un `add_executable` per ogni
+tappa, così da avere tutte le versioni intermedie accessibili e compilabili
+insieme con un solo comando.

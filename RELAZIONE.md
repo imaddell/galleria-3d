@@ -33,6 +33,17 @@ triangolo di Tappa01 resta l'unico oggetto in scena, ora trasformato da una
 vera matrice view-projection invece di essere disegnato direttamente in
 NDC.
 
+### Tappa03 — Caricamento mesh OFF + primo piedistallo con un'opera
+Introduce il caricamento di mesh 3D in formato OFF (`fcg::Mesh`: lettura
+header/vertici/facce e calcolo delle normali per vertice) tramite una
+classe `GPUMesh` che possiede VAO/VBO/EBO, normalizza la mesh in un cubo
+unitario e sa disegnarsi da sola. Lo shader inline viene sostituito da
+`fcg::Shaders`, che carica gli shader da file (`shader_normals`, che colora
+in base alle normali: mostra la forma 3D senza bisogno di illuminazione,
+che arriverà in una tappa dedicata). La scena mostra un primo piedistallo
+(un cubo) con un'opera sopra (il coniglio di Stanford), esplorabile con la
+camera in prima persona.
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*
@@ -57,6 +68,11 @@ adottate)*
   `target_include_directories(TappaX PRIVATE ${CMAKE_SOURCE_DIR}/risorse)`.
   Così gli `#include "glad/gl.h"` e `#include "include/..."` usati nei
   laboratori restano invariati, senza alcun path assoluto nel codice.
+- **Percorsi delle risorse relativi, senza path assoluti.** Dalla Tappa03 il
+  programma carica shader e mesh da file: gli shader sono cercati col path
+  relativo `risorse/shaders/...` e la cartella delle mesh è passata da riga
+  di comando (`./build/Tappa03 build/data/`), quindi i programmi vanno
+  lanciati dalla radice del progetto. Nessun path assoluto.
 
 *(altre scelte non banali verranno aggiunte qui durante lo sviluppo — es.
 come si adatta la gestione delle luci da "relativa alla camera" a "fissa
@@ -66,9 +82,10 @@ luce per le opere scelte, ecc.)*
 ## Codice e risorse esterne utilizzate
 
 - `CMakeLists.txt` (meccanismo di fetch SFML/GLM + download delle mesh del
-  corso) e classe `Setup` in `Tappa01/Tappa01.cc`: adattati dal materiale
-  dei laboratori del corso di Grafica (Lab 4–7, in particolare
-  `05_raw_mouse_input.cc`).
+  corso) e classe `Setup`: adattati dal materiale dei laboratori del corso
+  di Grafica (Lab 4–7, in particolare `05_raw_mouse_input.cc`).
+- Classi `Camera` (FPV), `GPUMesh` e i callback SFML: adattati dai
+  laboratori (Lab 6–7).
 - `risorse/glad/gl.h` (GLAD) e `risorse/include/*.hh` (moduli `fcg`:
   `matrices.hh`, `mesh.hh`, `hotshaders.hh`, `trackball.hh`, `rawmouse.hh`):
   materiale del corso, non sviluppato autonomamente, incluso nel repo perché
