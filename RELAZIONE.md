@@ -52,6 +52,13 @@ bunny, dragon, mushroom, apple, sphere). La camera passa a un frustum ampio
 (near/far fissi) con velocita' maggiore, adatta a muoversi in un ambiente
 esteso invece che attorno a un singolo oggetto.
 
+### Tappa05 — Pareti: chiusura della sala
+La galleria viene racchiusa da tre pareti (di fondo, sinistra e destra),
+costruite come scatole sottili dal cubo normalizzato, lasciando aperto
+l'ingresso: il percorso diventa una vera sala/corridoio invece di
+piedistalli su un pavimento isolato. Introdotti due helper, draw_box() (una
+scatola da scala e posizione) e draw_room() (composizione dell'ambiente).
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*

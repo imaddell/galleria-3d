@@ -30,6 +30,7 @@ I comandi vanno lanciati **dalla radice del progetto** (così gli shader in
 ./build/Tappa02            # nessun argomento
 ./build/Tappa03 build/data/   # richiede la cartella delle mesh .off
 ./build/Tappa04 build/data/   # idem (galleria con piu' piedistalli)
+./build/Tappa05 build/data/   # idem (sala con pareti)
 ```
 
 Dalla Tappa03 in poi il programma carica mesh `.off`: va passata la
@@ -70,6 +71,10 @@ muoversi, E/Q su/giu'). La scena e' ora un percorso di galleria: un
 pavimento e piu' piedistalli disposti in sequenza, ciascuno con un'opera
 diversa.
 
+### Tappa05
+Stessi comandi. La sala e' ora chiusa da tre pareti (fondo, sinistra,
+destra), con l'ingresso aperto: si cammina dentro un vero corridoio.
+
 *(da espandere a ogni tappa: illuminazione, didascalie, modalità ispezione,
 switch shading, ecc.)*
 
@@ -92,6 +97,8 @@ progetto_fcg/
 │   └── Tappa03.cc      # + caricamento mesh OFF (fcg::Mesh/GPUMesh, fcg::Shaders) e piedistallo con opera
 ├── Tappa04/
 │   └── Tappa04.cc      # + percorso della galleria: pavimento e piu' piedistalli con opere
+├── Tappa05/
+│   └── Tappa05.cc      # + pareti (fondo/sinistra/destra): la sala si chiude
 └── ...
 ```
 
