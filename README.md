@@ -37,6 +37,7 @@ I comandi vanno lanciati **dalla radice del progetto** (così gli shader in
 ./build/Tappa09 build/data/   # idem (un materiale per ogni opera)
 ./build/Tappa10 build/data/   # idem (luci multiple: un faretto per opera)
 ./build/Tappa11 build/data/   # idem (didascalie)
+./build/Tappa12 build/data/   # idem (modalità ispezione)
 ```
 
 Dalla Tappa03 in poi il programma carica mesh `.off`: va passata la
@@ -113,6 +114,19 @@ Ogni piedistallo ha una targa con nome e materiale dell'opera. Avvicinandosi a
 un'opera (meno di 3 unità) e guardandola, in basso compare un pannello con il
 nome e una breve descrizione.
 
+### Tappa12
+Comandi della visita come in Tappa11, più **I** per ispezionare l'opera che si
+sta guardando da vicino (quando compare il pannello in basso). In ispezione:
+
+| Comando | Azione |
+|---|---|
+| Trascinamento col tasto sinistro | Gira attorno all'opera |
+| Rotellina, W / S | Avvicina / allontana |
+| A / D | Gira attorno all'opera in orizzontale |
+| E / Q | Sale / scende sull'orbita |
+| I oppure Esc | Torna alla visita, nel punto in cui si era |
+| H | Mostra / nasconde i comandi |
+
 *(da espandere a ogni tappa: illuminazione, didascalie, modalità ispezione,
 switch shading, ecc.)*
 
@@ -151,6 +165,8 @@ progetto_fcg/
 │   └── Tappa10.cc      # + luci multiple: luci generali + un faretto (spot) per ogni opera
 ├── Tappa11/
 │   └── Tappa11.cc      # + didascalie: targhe sui piedistalli, pannello informativo e comandi a schermo
+├── Tappa12/
+│   └── Tappa12.cc      # + modalità ispezione: camera orbitale attorno a un'opera (Lab 5)
 └── ...
 ```
 

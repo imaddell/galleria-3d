@@ -130,6 +130,14 @@ un riquadro (attivabile col tasto H) riporta i comandi. Il testo si basa sul
 Lab 1 (editor di testo), che usa `sf::Font` e `sf::Text`, e sul font Tuffy
 fornito con quel laboratorio.
 
+### Tappa12 — Modalità ispezione
+Quando si guarda un'opera da vicino, il tasto I passa a una camera orbitale
+centrata sull'opera, la stessa del Lab 5 (`04_zoomdolly.cc`): trascinando il
+mouse cambiano gli angoli φ e θ dell'orbita, con la rotellina (o W/S) si
+cambia la distanza (dolly). Uscendo dall'ispezione si torna esattamente al
+punto della visita in cui ci si trovava. Il pannello con la descrizione resta
+visibile e i comandi a schermo cambiano con la modalità.
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*
@@ -218,6 +226,21 @@ adottate)*
   z-buffer; i pannelli sono disegnati sopra la scena con una proiezione
   ortografica in pixel della finestra.
 
+- **Una sola camera con due modalità.** Invece di una seconda classe, la
+  `Camera` ha uno stato "ispezione": gli stessi angoli φ e θ che nella visita
+  orientano lo sguardo diventano gli angoli dell'orbita, e la matrice di vista
+  passa da `rx · ry · T(−posizione)` (prima persona) a
+  `T(0,0,−d) · rx · ry · T(−centro dell'opera)` (orbitale, come nel Lab 5).
+  Gli angoli della visita vengono salvati all'ingresso e ripristinati
+  all'uscita; la posizione nella sala non viene mai modificata. Anche la
+  posizione dell'occhio passata allo shader (per la speculare) è calcolata
+  dagli stessi angoli, quindi i riflessi restano corretti in entrambe le
+  modalità.
+- **Limiti dell'orbita.** La distanza massima (1,35) è minore della distanza
+  tra opera e parete (1,5), così girando attorno all'opera la camera non
+  attraversa il muro; θ è limitato tra −5° e 75° per non guardare l'opera da sotto il
+  piedistallo né esattamente dalla verticale.
+
 *(altre scelte non banali verranno aggiunte qui durante lo sviluppo — es.
 come si adatta la gestione delle luci da "relativa alla camera" a "fissa
 per piedistallo", come si gestisce la rotazione/lo spostamento libero della
@@ -229,7 +252,8 @@ luce per le opere scelte, ecc.)*
   corso) e classe `Setup`: adattati dal materiale dei laboratori del corso
   di Grafica (Lab 4–7, in particolare `05_raw_mouse_input.cc`).
 - Classi `Camera` (FPV), `GPUMesh` e i callback SFML: adattati dai
-  laboratori (Lab 6–7).
+  laboratori (Lab 6–7). La camera orbitale della modalità ispezione (Tappa12)
+  segue `04_zoomdolly.cc` del Lab 5.
 - `risorse/glad/gl.h` (GLAD) e `risorse/include/*.hh` (moduli `fcg`:
   `matrices.hh`, `mesh.hh`, `hotshaders.hh`, `trackball.hh`, `rawmouse.hh`):
   materiale del corso, non sviluppato autonomamente, incluso nel repo perché
