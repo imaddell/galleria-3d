@@ -31,6 +31,7 @@ I comandi vanno lanciati **dalla radice del progetto** (così gli shader in
 ./build/Tappa03 build/data/   # richiede la cartella delle mesh .off
 ./build/Tappa04 build/data/   # idem (galleria con piu' piedistalli)
 ./build/Tappa05 build/data/   # idem (sala con pareti)
+./build/Tappa06 build/data/   # idem (sala illuminata, Phong)
 ```
 
 Dalla Tappa03 in poi il programma carica mesh `.off`: va passata la
@@ -75,6 +76,11 @@ diversa.
 Stessi comandi. La sala e' ora chiusa da tre pareti (fondo, sinistra,
 destra), con l'ingresso aperto: si cammina dentro un vero corridoio.
 
+### Tappa06
+Stessi comandi. La scena e' ora illuminata con il modello di Phong: una luce
+fissa nella sala, con ombreggiatura e riflessi speculari, al posto della
+colorazione per-normale.
+
 *(da espandere a ogni tappa: illuminazione, didascalie, modalità ispezione,
 switch shading, ecc.)*
 
@@ -99,6 +105,8 @@ progetto_fcg/
 │   └── Tappa04.cc      # + percorso della galleria: pavimento e piu' piedistalli con opere
 ├── Tappa05/
 │   └── Tappa05.cc      # + pareti (fondo/sinistra/destra): la sala si chiude
+├── Tappa06/
+│   └── Tappa06.cc      # + illuminazione Phong (luce fissa + materiale)
 └── ...
 ```
 

@@ -59,6 +59,16 @@ l'ingresso: il percorso diventa una vera sala/corridoio invece di
 piedistalli su un pavimento isolato. Introdotti due helper, draw_box() (una
 scatola da scala e posizione) e draw_room() (composizione dell'ambiente).
 
+### Tappa06 — Illuminazione (Phong)
+Si introduce l'illuminazione vera della scena con il modello di Phong
+(per-fragment), passando dallo shader_normals allo shader_phong del corso.
+Una classe Lights tiene i parametri di una luce puntiforme in posizione fissa
+nella sala, della luce ambientale e del materiale, e li invia come uniform; la
+camera invia la propria posizione (camera_pos), necessaria al calcolo della
+componente speculare. E' il primo passo dell'illuminazione: nelle tappe
+successive si avranno luci dedicate per opera e una luce spostabile dal
+visitatore.
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*
