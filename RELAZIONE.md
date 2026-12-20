@@ -69,6 +69,18 @@ componente speculare. E' il primo passo dell'illuminazione: nelle tappe
 successive si avranno luci dedicate per opera e una luce spostabile dal
 visitatore.
 
+### Tappa07 — Texture su pavimento e pareti
+L'ambiente riceve texture fotografiche: pietra sulle pareti e legno sul
+pavimento, seguendo la lezione del corso sul texture mapping. Pavimento e
+pareti diventano rettangoli (`TexQuad`) con **UV-mapping**: ogni vertice ha,
+oltre a posizione e normale, le coordinate di texture `(s,t)`, che il
+rasterizzatore interpola e il fragment shader usa per il *texture look-up*.
+Le immagini sono caricate con `sf::Image` (modulo Graphics di SFML) e inviate
+in memoria video prima del rendering, con MIP-map per la minificazione e
+interpolazione bilineare per la magnificazione. Gli shader
+`shader_phong_tex.vert/.frag` estendono il Phong del corso con le coordinate
+`(s,t)` e una texture opzionale; piedistalli e opere restano senza texture.
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*
@@ -99,6 +111,20 @@ adottate)*
   di comando (`./build/Tappa03 build/data/`), quindi i programmi vanno
   lanciati dalla radice del progetto. Nessun path assoluto.
 
+- **Ripetizione della texture con coordinate (s,t) maggiori di 1.** Come
+  nella lezione, per ripetere un'immagine su una superficie grande si
+  assegnano ai vertici coordinate oltre l'intervallo [0,1] (ad es. una parete
+  lunga 22 ha `s` fino a 22/3), lasciando che il texture look-up le riporti
+  nel dominio. I valori sono scelti in proporzione alle dimensioni della
+  superficie e al rapporto d'aspetto dell'immagine (3:2), così la texture ha
+  la stessa densità su pavimento e pareti e le pietre non si deformano.
+- **Immagini non "tileable".** La lezione ricorda che con la modalità repeat
+  l'immagine deve essere *tileable* (bordi corrispondenti). Le due foto usate
+  non lo sono: per evitare giunture nette si è usata la variante
+  `GL_MIRRORED_REPEAT` (ogni ripetizione è specchiata rispetto alla
+  precedente). In alternativa si possono usare texture già progettate per
+  ripetersi ("seamless").
+
 *(altre scelte non banali verranno aggiunte qui durante lo sviluppo — es.
 come si adatta la gestione delle luci da "relativa alla camera" a "fissa
 per piedistallo", come si gestisce la rotazione/lo spostamento libero della
@@ -122,8 +148,14 @@ luce per le opere scelte, ecc.)*
 - Modelli delle statue: Smithsonian Open Access / Met Museum Open Access
   (fonte e licenza di ciascun modello da elencare qui una volta scelti e
   convertiti in `.off`).
-- Texture pavimento/pareti: da sessioni precedenti del corso (da citare
-  singolarmente una volta inserite in `risorse/`).
+- `risorse/shaders/shader_phong_tex.vert/.frag`: sviluppati per questo
+  progetto, estendendo `shader_phong.vert/.frag` del corso; tecnica di texture
+  mapping (UV-mapping, repeat, MIP-map, filtraggio bilineare) dalla lezione
+  "Grafica 3D raster — Texture mapping" del corso (E. Puppo, 2025/26).
+- Texture `risorse/textures/stone_wall.jpg` (file originale
+  `1856-51_stone-texture-wall-charcoal-color.jpg`) e
+  `risorse/textures/wood_floor.jpg` (file originale `nature-texture-photos.jpg`):
+  immagini scaricate dal web. **TODO: indicare sito di provenienza e licenza.**
 
 *(sezione da tenere aggiornata a ogni tappa — qualunque risorsa o codice
 non sviluppato autonomamente va segnalato qui, pena l'invalidazione del

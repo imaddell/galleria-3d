@@ -32,6 +32,7 @@ I comandi vanno lanciati **dalla radice del progetto** (così gli shader in
 ./build/Tappa04 build/data/   # idem (galleria con piu' piedistalli)
 ./build/Tappa05 build/data/   # idem (sala con pareti)
 ./build/Tappa06 build/data/   # idem (sala illuminata, Phong)
+./build/Tappa07 build/data/   # idem (texture su pavimento e pareti)
 ```
 
 Dalla Tappa03 in poi il programma carica mesh `.off`: va passata la
@@ -81,6 +82,9 @@ Stessi comandi. La scena e' ora illuminata con il modello di Phong: una luce
 fissa nella sala, con ombreggiatura e riflessi speculari, al posto della
 colorazione per-normale.
 
+### Tappa07
+Stessi comandi. Pavimento in legno e pareti in pietra (texture).
+
 *(da espandere a ogni tappa: illuminazione, didascalie, modalità ispezione,
 switch shading, ecc.)*
 
@@ -94,7 +98,8 @@ progetto_fcg/
 ├── risorse/           # risorse condivise fra le tappe
 │   ├── glad/          # glad/gl.h (materiale del corso)
 │   ├── include/       # header fcg: matrices, mesh, hotshaders, trackball, rawmouse (materiale del corso)
-│   └── shaders/       # shader_*.vert/frag (materiale del corso)
+│   ├── shaders/       # shader_*.vert/frag (del corso) + shader_phong_tex.vert/.frag (nostri)
+│   └── textures/      # immagini per pavimento e pareti
 ├── Tappa01/
 │   └── Tappa01.cc      # finestra + contesto OpenGL + triangolo colorato
 ├── Tappa02/
@@ -107,6 +112,8 @@ progetto_fcg/
 │   └── Tappa05.cc      # + pareti (fondo/sinistra/destra): la sala si chiude
 ├── Tappa06/
 │   └── Tappa06.cc      # + illuminazione Phong (luce fissa + materiale)
+├── Tappa07/
+│   └── Tappa07.cc      # + texture su pavimento (legno) e pareti (pietra)
 └── ...
 ```
 
