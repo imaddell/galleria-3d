@@ -36,6 +36,7 @@ I comandi vanno lanciati **dalla radice del progetto** (così gli shader in
 ./build/Tappa08 build/data/   # idem (sala grande, scena gerarchica)
 ./build/Tappa09 build/data/   # idem (un materiale per ogni opera)
 ./build/Tappa10 build/data/   # idem (luci multiple: un faretto per opera)
+./build/Tappa11 build/data/   # idem (didascalie)
 ```
 
 Dalla Tappa03 in poi il programma carica mesh `.off`: va passata la
@@ -101,6 +102,17 @@ terracotta, oro, argento) e i piedistalli sono in marmo.
 Stessi comandi. Illuminazione da museo: due luci generali deboli e un faretto
 dal soffitto puntato su ogni opera.
 
+### Tappa11
+Stessi comandi di movimento, più:
+
+| Comando | Azione |
+|---|---|
+| H | Mostra / nasconde il riquadro dei comandi (in alto a sinistra) |
+
+Ogni piedistallo ha una targa con nome e materiale dell'opera. Avvicinandosi a
+un'opera (meno di 3 unità) e guardandola, in basso compare un pannello con il
+nome e una breve descrizione.
+
 *(da espandere a ogni tappa: illuminazione, didascalie, modalità ispezione,
 switch shading, ecc.)*
 
@@ -114,7 +126,8 @@ progetto_fcg/
 ├── risorse/           # risorse condivise fra le tappe
 │   ├── glad/          # glad/gl.h (materiale del corso)
 │   ├── include/       # header fcg: matrices, mesh, hotshaders, trackball, rawmouse (materiale del corso)
-│   ├── shaders/       # shader_*.vert/frag (del corso) + shader_phong_tex.vert/.frag (nostri)
+│   ├── fonts/         # tuffy.ttf (font del Lab 1, pubblico dominio)
+│   ├── shaders/       # shader_*.vert/frag (del corso) + shader_phong_tex, shader_phong_lights, shader_text (nostri)
 │   └── textures/      # immagini per pavimento e pareti
 ├── Tappa01/
 │   └── Tappa01.cc      # finestra + contesto OpenGL + triangolo colorato
@@ -136,6 +149,8 @@ progetto_fcg/
 │   └── Tappa09.cc      # + un materiale per ogni oggetto (opere, piedistalli, soffitto)
 ├── Tappa10/
 │   └── Tappa10.cc      # + luci multiple: luci generali + un faretto (spot) per ogni opera
+├── Tappa11/
+│   └── Tappa11.cc      # + didascalie: targhe sui piedistalli, pannello informativo e comandi a schermo
 └── ...
 ```
 

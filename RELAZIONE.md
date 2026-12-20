@@ -120,6 +120,16 @@ opera, come nei musei. La posizione di ogni opera è ora un dato
 (`Artwork::position`), calcolato una volta all'avvio, da cui dipendono sia il
 piedistallo sia il suo faretto.
 
+### Tappa11 — Didascalie
+Ogni opera ha ora, nei suoi dati, anche il materiale e una breve descrizione.
+Sul lato di ogni piedistallo rivolto verso il corridoio c'è una targa di bronzo
+scuro con il nome e il materiale dell'opera, scritti in lettere dorate.
+Avvicinandosi a un'opera e guardandola, in basso sullo schermo compare un
+pannello semitrasparente con nome, materiale e descrizione; in alto a sinistra
+un riquadro (attivabile col tasto H) riporta i comandi. Il testo si basa sul
+Lab 1 (editor di testo), che usa `sf::Font` e `sf::Text`, e sul font Tuffy
+fornito con quel laboratorio.
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*
@@ -134,6 +144,11 @@ adottate)*
   in `build/data/`), non gli header. Organizzando il progetto con una cartella
   per tappa, i `.cc` non sono più accanto agli header e la compilazione
   falliva (header non trovati).
+
+- **Testo in un contesto OpenGL core.** Nel Lab 1 il testo si disegna con
+  `sf::Text` su una `sf::RenderWindow`; la parte di disegno 2D di SFML, però,
+  usa funzioni di OpenGL "compatibility" che non esistono nel contesto core
+  4.1 usato dal progetto (necessario su macOS per avere OpenGL 4.1).
 
 ## Soluzioni tecniche adottate
 
@@ -189,6 +204,20 @@ adottate)*
   essendoci ombre (non viste a lezione), la luce di un faretto attraversa
   l'opera e arriva anche al muro dietro.
 
+- **Testo come texture mapping.** Di SFML si usa solo `sf::Font`, che
+  rasterizza ogni carattere (glifo) in una texture comune e ne restituisce
+  la posizione nella texture, le dimensioni e l'avanzamento orizzontale.
+  Una riga di testo diventa una mesh con un rettangolo per carattere, con le
+  coordinate di texture del suo glifo (in pixel, normalizzate nello shader
+  dividendo per le dimensioni della texture: così restano valide anche se SFML
+  ingrandisce la texture per far posto a nuovi glifi). Lo shader `shader_text`
+  usa il canale alfa del glifo come trasparenza (blending), per avere bordi
+  delle lettere sfumati. Sulla texture del font si calcolano le MIP-map, così
+  le targhe viste da lontano non sfarfallano. Il testo delle targhe è
+  disegnato nella scena, appena davanti alla targa e senza scrivere nello
+  z-buffer; i pannelli sono disegnati sopra la scena con una proiezione
+  ortografica in pixel della finestra.
+
 *(altre scelte non banali verranno aggiunte qui durante lo sviluppo — es.
 come si adatta la gestione delle luci da "relativa alla camera" a "fissa
 per piedistallo", come si gestisce la rotazione/lo spostamento libero della
@@ -216,6 +245,13 @@ luce per le opere scelte, ecc.)*
   progetto, estendendo `shader_phong.vert/.frag` del corso; tecnica di texture
   mapping (UV-mapping, repeat, MIP-map, filtraggio bilineare) dalla lezione
   "Grafica 3D raster — Texture mapping" del corso (E. Puppo, 2025/26).
+- `risorse/shaders/shader_phong_lights.frag` (Tappa10) e
+  `risorse/shaders/shader_text.vert/.frag` (Tappa11): sviluppati per questo
+  progetto; il primo estende `shader_phong.frag` del corso con più luci e i
+  faretti.
+- Font `risorse/fonts/tuffy.ttf` (Tuffy, di Thatcher Ulrich, pubblico
+  dominio): dal materiale del Lab 1. Il rendering del testo usa la classe
+  `sf::Font` di SFML, come nel Lab 1.
 - Texture `risorse/textures/stone_wall.jpg` (file originale
   `1856-51_stone-texture-wall-charcoal-color.jpg`) e
   `risorse/textures/wood_floor.jpg` (file originale `nature-texture-photos.jpg`):
