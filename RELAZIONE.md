@@ -95,6 +95,18 @@ piedistalli, della camera e della luce. La sala diventa più grande (10 × 30,
 alta 4), chiusa su quattro lati e con soffitto, con i piedistalli su due file
 lungo le pareti e spazio per girare attorno a ogni opera.
 
+### Tappa09 — Un materiale per ogni opera
+Prima parte dell'estensione "Luci e materiali multipli" proposta nella scheda
+del Lab 7, che osserva come la classe `Lights` imponga un solo materiale a
+tutta la scena e suggerisce che ogni oggetto ne abbia uno proprio. `Lights`
+gestisce ora solo la luce; il materiale (`struct Material`) è una proprietà
+dell'oggetto e viene inviato allo shader prima di disegnarlo: piedistalli in
+marmo, soffitto in intonaco, opere in porcellana, bronzo, giada, terracotta,
+oro e argento. Le opere diventano dati (`struct Artwork`: mesh, materiale,
+scala, nome) e `Scene::draw` le dispone con un ciclo invece che con chiamate
+scritte a mano, primo passo verso il grafo di scena suggerito nella stessa
+scheda.
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*
@@ -145,6 +157,12 @@ adottate)*
   piedistallo sposta automaticamente anche la sua opera, e le misure della sala
   sono parametri unici da cui dipende tutto il resto (cambiare la dimensione
   della galleria è una modifica di una riga).
+
+- **Componente ambientale dei materiali.** Nello shader la componente
+  ambientale è `material.ambient * light.ambient_val`. Impostando
+  `material.ambient` uguale al colore diffuso, la parte in ombra di ogni
+  oggetto mantiene il suo colore (più scuro) invece di diventare grigia;
+  l'intensità complessiva è regolata dalla sola luce ambientale.
 
 *(altre scelte non banali verranno aggiunte qui durante lo sviluppo — es.
 come si adatta la gestione delle luci da "relativa alla camera" a "fissa

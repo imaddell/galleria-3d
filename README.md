@@ -34,6 +34,7 @@ I comandi vanno lanciati **dalla radice del progetto** (così gli shader in
 ./build/Tappa06 build/data/   # idem (sala illuminata, Phong)
 ./build/Tappa07 build/data/   # idem (texture su pavimento e pareti)
 ./build/Tappa08 build/data/   # idem (sala grande, scena gerarchica)
+./build/Tappa09 build/data/   # idem (un materiale per ogni opera)
 ```
 
 Dalla Tappa03 in poi il programma carica mesh `.off`: va passata la
@@ -91,6 +92,10 @@ Stessi comandi. La galleria e' una sala grande e chiusa (10 x 30, alta 4,
 con soffitto); si parte vicino all'ingresso, con i piedistalli su due file
 lungo le pareti.
 
+### Tappa09
+Stessi comandi. Ogni opera ha il proprio materiale (porcellana, bronzo, giada,
+terracotta, oro, argento) e i piedistalli sono in marmo.
+
 *(da espandere a ogni tappa: illuminazione, didascalie, modalità ispezione,
 switch shading, ecc.)*
 
@@ -122,6 +127,8 @@ progetto_fcg/
 │   └── Tappa07.cc      # + texture su pavimento (legno) e pareti (pietra)
 ├── Tappa08/
 │   └── Tappa08.cc      # + sala grande parametrica, scena gerarchica (parent_mm)
+├── Tappa09/
+│   └── Tappa09.cc      # + un materiale per ogni oggetto (opere, piedistalli, soffitto)
 └── ...
 ```
 

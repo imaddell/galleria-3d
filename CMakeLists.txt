@@ -11,6 +11,10 @@ project(Galleria3D LANGUAGES CXX)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
+# Genera build/compile_commands.json: serve all'editor (VS Code / clangd) per
+# conoscere include path e opzioni di compilazione, e non segnalare falsi errori.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 include(FetchContent)
 
 #############################################################
@@ -118,6 +122,10 @@ target_link_libraries(Tappa07 PRIVATE common SFML::Graphics SFML::Window OpenGL:
 add_executable(Tappa08 Tappa08/Tappa08.cc)
 target_include_directories(Tappa08 PRIVATE ${CMAKE_SOURCE_DIR}/risorse)
 target_link_libraries(Tappa08 PRIVATE common SFML::Graphics SFML::Window OpenGL::GL glm::glm-header-only ${CORE_GRAPHICS_LIB})
+
+add_executable(Tappa09 Tappa09/Tappa09.cc)
+target_include_directories(Tappa09 PRIVATE ${CMAKE_SOURCE_DIR}/risorse)
+target_link_libraries(Tappa09 PRIVATE common SFML::Graphics SFML::Window OpenGL::GL glm::glm-header-only ${CORE_GRAPHICS_LIB})
 
 # add_executable aggiuntivi via via che si procede: Tappa03, Tappa04, ...
 # Ogni tappa e' una copia della precedente rinominata, con le sue modifiche.
