@@ -127,5 +127,9 @@ add_executable(Tappa09 Tappa09/Tappa09.cc)
 target_include_directories(Tappa09 PRIVATE ${CMAKE_SOURCE_DIR}/risorse)
 target_link_libraries(Tappa09 PRIVATE common SFML::Graphics SFML::Window OpenGL::GL glm::glm-header-only ${CORE_GRAPHICS_LIB})
 
+add_executable(Tappa10 Tappa10/Tappa10.cc)
+target_include_directories(Tappa10 PRIVATE ${CMAKE_SOURCE_DIR}/risorse)
+target_link_libraries(Tappa10 PRIVATE common SFML::Graphics SFML::Window OpenGL::GL glm::glm-header-only ${CORE_GRAPHICS_LIB})
+
 # add_executable aggiuntivi via via che si procede: Tappa03, Tappa04, ...
 # Ogni tappa e' una copia della precedente rinominata, con le sue modifiche.

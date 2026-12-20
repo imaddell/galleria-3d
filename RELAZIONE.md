@@ -107,6 +107,19 @@ scala, nome) e `Scene::draw` le dispone con un ciclo invece che con chiamate
 scritte a mano, primo passo verso il grafo di scena suggerito nella stessa
 scheda.
 
+### Tappa10 — Luci multiple: un faretto per ogni opera
+Seconda parte dell'estensione "Luci e materiali multipli" della scheda del
+Lab 7, che indica che gli shader di illuminazione devono gestire almeno un
+numero fisso di luci e cita, tra i tipi possibili, le luci posizionali e
+quelle con cutoff. Il nuovo shader `shader_phong_lights.frag` riceve un array
+di al massimo 8 luci e ne somma i contributi (diffusa e speculare) in un
+ciclo, mentre la componente ambientale è calcolata una sola volta. Ogni luce è
+puntiforme oppure un faretto con cutoff, che illumina solo dentro un cono. La
+sala ha due luci generali deboli e un faretto sul soffitto puntato su ogni
+opera, come nei musei. La posizione di ogni opera è ora un dato
+(`Artwork::position`), calcolato una volta all'avvio, da cui dipendono sia il
+piedistallo sia il suo faretto.
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*
@@ -163,6 +176,18 @@ adottate)*
   `material.ambient` uguale al colore diffuso, la parte in ombra di ogni
   oggetto mantiene il suo colore (più scuro) invece di diventare grigia;
   l'intensità complessiva è regolata dalla sola luce ambientale.
+
+- **Faretti con bordo sfumato.** Per ogni faretto si confronta l'angolo tra
+  la direzione luce→frammento e l'asse del cono, usando i coseni (calcolati
+  una volta dalla CPU invece che per ogni frammento). Un taglio netto
+  all'angolo di cutoff darebbe una macchia di luce dal bordo seghettato; con
+  `smoothstep` tra un angolo interno (piena intensità) e uno esterno (zero) il
+  bordo è sfumato.
+- **Numero fisso di luci.** L'array di luci ha dimensione fissa (8) sia nello
+  shader sia nel programma, e il numero di luci effettivamente usate è passato
+  come uniform: è la soluzione minima indicata nella scheda del Lab 7. Non
+  essendoci ombre (non viste a lezione), la luce di un faretto attraversa
+  l'opera e arriva anche al muro dietro.
 
 *(altre scelte non banali verranno aggiunte qui durante lo sviluppo — es.
 come si adatta la gestione delle luci da "relativa alla camera" a "fissa

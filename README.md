@@ -35,6 +35,7 @@ I comandi vanno lanciati **dalla radice del progetto** (così gli shader in
 ./build/Tappa07 build/data/   # idem (texture su pavimento e pareti)
 ./build/Tappa08 build/data/   # idem (sala grande, scena gerarchica)
 ./build/Tappa09 build/data/   # idem (un materiale per ogni opera)
+./build/Tappa10 build/data/   # idem (luci multiple: un faretto per opera)
 ```
 
 Dalla Tappa03 in poi il programma carica mesh `.off`: va passata la
@@ -96,6 +97,10 @@ lungo le pareti.
 Stessi comandi. Ogni opera ha il proprio materiale (porcellana, bronzo, giada,
 terracotta, oro, argento) e i piedistalli sono in marmo.
 
+### Tappa10
+Stessi comandi. Illuminazione da museo: due luci generali deboli e un faretto
+dal soffitto puntato su ogni opera.
+
 *(da espandere a ogni tappa: illuminazione, didascalie, modalità ispezione,
 switch shading, ecc.)*
 
@@ -129,6 +134,8 @@ progetto_fcg/
 │   └── Tappa08.cc      # + sala grande parametrica, scena gerarchica (parent_mm)
 ├── Tappa09/
 │   └── Tappa09.cc      # + un materiale per ogni oggetto (opere, piedistalli, soffitto)
+├── Tappa10/
+│   └── Tappa10.cc      # + luci multiple: luci generali + un faretto (spot) per ogni opera
 └── ...
 ```
 
