@@ -1,0 +1,784 @@
+// Tappa08 — Sala grande parametrica, scena gerarchica
+//
+// Aggiunge rispetto a Tappa07 (seguendo il Capitolo 3 del Lab 7, "Scena
+// contenente diversi oggetti"):
+//  - Scena costruita in modo gerarchico: ogni funzione draw_* riceve la
+//    matrice di modellazione "genitore" (parent_mm) e la compone con la
+//    propria; Scene::draw parte da una matrice root e la passa in cascata
+//    (sala -> piedistalli -> opere appoggiate sui piedistalli).
+//  - Misure della sala raccolte in costanti (ROOM_W, ROOM_L, ROOM_H): pareti,
+//    pavimento, ripetizione delle texture, piedistalli, camera e luce sono
+//    calcolati da quelle.
+//  - Sala piu' grande (10 x 30, alta 4), chiusa su quattro lati e con
+//    soffitto; piedistalli su due file lungo le pareti con spazio per girare
+//    attorno a ogni opera.
+// Restano da Tappa07: texture con UV-mapping, illuminazione Phong, mesh OFF,
+// navigazione FPS (WASD + mouse).
+//
+// Le mesh .off si passano da riga di comando (come nei laboratori); lo
+// script di build le scarica in build/data/. Dalla radice del progetto:
+//   ./build/Tappa03 build/data/
+//
+// Classe Setup, Camera, GPUMesh e i callback sono adattati dal materiale dei
+// laboratori del corso (Lab 6-7) — vedi RELAZIONE.md.
+
+#define GLAD_GL_IMPLEMENTATION
+#include "glad/gl.h"
+#include <SFML/Window.hpp>
+#include <SFML/Graphics/Image.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/mat3x3.hpp>
+#include <glm/matrix.hpp>
+#include <glm/geometric.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/trigonometric.hpp>
+#define GLM_ENABLE_EXPERIMENTAL
+#include <glm/gtx/component_wise.hpp>
+
+#include "include/matrices.hh"
+#include "include/mesh.hh"
+#include "include/hotshaders.hh"
+#include "include/rawmouse.hh"
+
+#include <vector>
+#include <string>
+#include <iostream>
+#include <cstdlib>
+
+// Path degli shader, relativi alla radice del progetto (da cui si lancia
+// l'eseguibile). Niente path assoluti.
+static const char* SHADER_VERT = "risorse/shaders/shader_phong_tex.vert";
+static const char* SHADER_FRAG = "risorse/shaders/shader_phong_tex.frag";
+
+// Texture dell'ambiente (relative alla radice del progetto).
+static const char* TEX_WALL  = "risorse/textures/stone_wall.jpg";
+static const char* TEX_FLOOR = "risorse/textures/wood_floor.jpg";
+
+// Dimensioni della sala (unita' di mondo). La sala e' centrata nell'origine
+// sul piano xz, con il pavimento a y = 0; l'ingresso e' dal lato z positivo.
+static const float ROOM_W = 10.0f;  // larghezza (asse x)
+static const float ROOM_L = 30.0f;  // lunghezza (asse z)
+static const float ROOM_H = 4.0f;   // altezza   (asse y)
+
+// La texture si ripete ogni TEX_TILE_W x TEX_TILE_H unita' (3:2, come
+// l'immagine della pietra), cosi' non si deforma.
+static const float TEX_TILE_W = 3.0f;
+static const float TEX_TILE_H = 2.0f;
+
+
+/////////////////////////////
+// Window and OpenGL setup //
+/////////////////////////////
+
+class Setup
+{
+public:
+    static const int window_width = 800;
+    static const int window_height = 800;
+
+    sf::Window* window;
+
+    Setup ()
+    {
+        sf::ContextSettings settings;
+        settings.depthBits = 32;
+        settings.stencilBits = 8;
+        settings.antiAliasingLevel = 4;
+        settings.attributeFlags = sf::ContextSettings::Attribute::Core;
+        settings.majorVersion = 4;
+        settings.minorVersion = 1;
+
+        window = new sf::Window (
+                                 sf::VideoMode({window_width, window_height}),
+                                 "Galleria 3D - Tappa08",
+                                 sf::Style::Default,
+                                 sf::State::Windowed,
+                                 settings
+                                 );
+        window->setVerticalSyncEnabled (true);
+
+        if (!window->setActive (true)) {
+            std::cerr << "Failure: error during SFML OpenGL Activation." << std::endl;
+            exit (1);
+        }
+
+        int version = gladLoadGL (sf::Context::getFunction);
+        if (!version) {
+            std::cerr << "Failure: error during glad loading." << std::endl;
+            exit (1);
+        }
+        std::cout << "GLAD GL version: " << GLAD_VERSION_MAJOR(version) << "." << GLAD_VERSION_MINOR(version) << std::endl;
+    }
+
+    ~Setup ()
+    {
+        delete window;
+    }
+};
+
+
+////////////
+// Camera //
+////////////
+// Camera in prima persona. Rotazione pan/tilt col mouse (attivata dal click,
+// come in Tappa02). Movimento libero in stile FPS: la funzione move() riceve
+// gli input (avanti/indietro, laterale, su/giu') gia' combinati e sposta la
+// posizione lungo gli assi della camera, cosi' le diagonali funzionano.
+
+class Camera
+{
+public:
+    glm::mat4 v;
+    glm::mat4 inv_v;
+    glm::mat4 vp;
+
+private:
+    const float normal_fd = 50.0 / 18.0;
+    float fd = normal_fd;
+    float ar = 1.0;
+
+    glm::vec3 camera_pos = {0.0f, 1.6f, 0.5f * ROOM_L - 1.0f}; // vicino all'ingresso, ad altezza d'occhi
+    float phi_deg = 0.0;
+    float theta_deg = 0.0;
+
+    const float move_speed = 4.0; // unita' al secondo
+    bool pan_tilt_on = false;
+
+public:
+    Camera (int window_width, int window_height)
+    {
+        set_window_size (window_width, window_height);
+        view_projection ();
+    }
+
+    void set_window_size (int w, int h)
+    {
+        ar = ((float) w) / (float) h;
+        view_projection ();
+    }
+
+    bool pan_tilt_toggle ()
+    {
+        return pan_tilt_on = !pan_tilt_on;
+    }
+
+    // posizione della camera in coordinate mondo (serve allo shader per la
+    // componente speculare)
+    glm::vec3 eye () const { return camera_pos; }
+
+    void pan_tilt (float dx, float dy)
+    {
+        if (!pan_tilt_on)
+            return;
+
+        phi_deg += dx * 0.1;
+        theta_deg += dy * 0.1;
+        theta_deg = theta_deg > 90.0 ? 90.0 : theta_deg;
+        theta_deg = theta_deg < -90.0 ? -90.0 : theta_deg;
+        view_projection ();
+    }
+
+    // fwd/strafe/up: input combinati in [-1, 1] (es. W+A => fwd=1, strafe=-1).
+    void move (float fwd, float strafe, float up, float dt)
+    {
+        float pr = glm::radians (phi_deg);
+        float tr = glm::radians (theta_deg);
+        float sp = glm::sin (pr), cp = glm::cos (pr);
+        float st = glm::sin (tr), ct = glm::cos (tr);
+
+        // assi della camera in coordinate mondo
+        glm::vec3 forward_dir = { sp * ct, -st, -cp * ct }; // dove guarda
+        glm::vec3 right_dir   = { cp, 0.0f, sp };           // laterale (orizz.)
+        glm::vec3 up_dir      = { 0.0f, 1.0f, 0.0f };        // su/giu' (mondo)
+
+        glm::vec3 dir = fwd * forward_dir + strafe * right_dir + up * up_dir;
+        if (glm::length (dir) > 1e-6f) {
+            camera_pos += glm::normalize (dir) * (move_speed * dt);
+            view_projection ();
+        }
+    }
+
+    void view_projection ()
+    {
+        const glm::vec3 cp = camera_pos;
+        // near/far fissi: la galleria e' un ambiente esteso, non piu' un
+        // singolo oggetto centrato nell'origine, quindi serve un frustum ampio.
+        float ncp = 0.1;
+        float fcp = 100.0;
+
+        glm::mat4 ry = fcg::rotation_y (phi_deg);
+        glm::mat4 rx = fcg::rotation_x (theta_deg);
+        glm::mat4 t = fcg::translation (-cp.x, -cp.y, -cp.z);
+
+        float a = (fcp + ncp) / (ncp - fcp);
+        float b = 2.0 * fcp * ncp / (ncp - fcp);
+
+        glm::mat4 pr = glm::mat4 (
+                                  fd,  0.0,     0.0,  0.0,
+                                  0.0, fd * ar, 0.0,  0.0,
+                                  0.0, 0.0,       a, -1.0,
+                                  0.0, 0.0,       b,  0.0
+                                  );
+
+        v = rx * ry * t;
+        vp = pr * v;
+        inv_v = glm::inverse (v);
+    }
+};
+
+
+/////////////
+// GPUMesh //
+/////////////
+// Wrapper che possiede VAO/VBO/EBO di una mesh e sa disegnarsi da solo.
+// Carica una fcg::Mesh (loader OFF), la impacchetta per la GPU (posizione +
+// normale, 3 float ciascuno) e calcola la matrice di normalizzazione in un
+// cubo unitario (to_unit_extent). Adattato dai laboratori (Lab 6-7).
+
+class GPUMesh
+{
+public:
+    glm::vec3 min_bounds, max_bounds, center, extent;
+    float span;
+    glm::mat4 to_unit_extent; // normalizza la mesh in un cubo unitario centrato
+    glm::vec3 unit_center, unit_extent;
+    float unit_span;
+
+private:
+    std::vector<float> points = {};
+    std::vector<unsigned int> indices = {};
+    GLuint vbo = 0, ebo = 0, vao = 0;
+    bool initialized = false;
+
+public:
+    GPUMesh (const std::string& filename) { load (filename); }
+    ~GPUMesh () { clean (); }
+
+    void load (const std::string& filename)
+    {
+        fcg::Mesh mesh (filename);
+        mesh.pack4gpu (points, indices);
+        send_arrays_2a3f ();
+
+        min_bounds = mesh.min_bounds;
+        max_bounds = mesh.max_bounds;
+        center = (min_bounds + max_bounds) * 0.5f;
+        span   = glm::distance (max_bounds, min_bounds);
+        extent = max_bounds - min_bounds;
+
+        to_unit_extent = fcg::scaling (1.0f / glm::compMax (extent))
+                       * fcg::translation (-center);
+
+        unit_center = {0.0, 0.0, 0.0};
+        unit_span   = glm::distance (extent, glm::vec3 (0.0));
+        unit_extent = extent / glm::compMax (extent);
+
+        std::cout << "MESH: " << filename
+                  << "  (extent " << extent.x << " " << extent.y << " " << extent.z << ")\n";
+
+        initialized = true;
+    }
+
+    void clean ()
+    {
+        if (initialized) {
+            glDeleteVertexArrays (1, &vao);
+            glDeleteBuffers (1, &vbo);
+            glDeleteBuffers (1, &ebo);
+        }
+    }
+
+    void draw ()
+    {
+        glBindVertexArray (vao);
+        glDrawElements (GL_TRIANGLES, (GLsizei) indices.size (), GL_UNSIGNED_INT, 0);
+    }
+
+protected:
+    // Invia alla GPU: vertici (2 attributi da 3 float: posizione + normale)
+    // e indici dei triangoli.
+    void send_arrays_2a3f ()
+    {
+        glGenBuffers (1, &vbo);
+        glBindBuffer (GL_ARRAY_BUFFER, vbo);
+        glBufferData (GL_ARRAY_BUFFER, points.size () * sizeof (float),
+                      points.data (), GL_STATIC_DRAW);
+
+        glGenVertexArrays (1, &vao);
+        glBindVertexArray (vao);
+
+        // Attributo 0: posizione (x, y, z)
+        glVertexAttribPointer (0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof (float), (void*) 0);
+        glEnableVertexAttribArray (0);
+        // Attributo 1: normale (nx, ny, nz)
+        glVertexAttribPointer (1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof (float), (void*) (3 * sizeof (float)));
+        glEnableVertexAttribArray (1);
+
+        glGenBuffers (1, &ebo);
+        glBindBuffer (GL_ELEMENT_ARRAY_BUFFER, ebo);
+        glBufferData (GL_ELEMENT_ARRAY_BUFFER, indices.size () * sizeof (unsigned int),
+                      indices.data (), GL_STATIC_DRAW);
+    }
+};
+
+
+/////////////
+// Texture //
+/////////////
+// Carica un'immagine da file con sf::Image e la invia alla GPU come texture
+// 2D con mipmap. Il wrap GL_MIRRORED_REPEAT nasconde le giunture quando
+// l'immagine (una foto, non pensata per ripetersi) viene ripetuta.
+
+class Texture
+{
+public:
+    GLuint id = 0;
+
+    Texture (const std::string& filename)
+    {
+        sf::Image image;
+        if (!image.loadFromFile (filename)) {
+            std::cerr << "Errore: impossibile caricare la texture " << filename << std::endl;
+            exit (1);
+        }
+        // OpenGL ha l'origine delle texture in basso a sinistra
+        image.flipVertically ();
+        sf::Vector2u size = image.getSize ();
+
+        glGenTextures (1, &id);
+        glBindTexture (GL_TEXTURE_2D, id);
+        glTexImage2D (GL_TEXTURE_2D, 0, GL_RGBA8, (GLsizei) size.x, (GLsizei) size.y,
+                      0, GL_RGBA, GL_UNSIGNED_BYTE, image.getPixelsPtr ());
+        glGenerateMipmap (GL_TEXTURE_2D);
+        glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+        glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+        glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+        std::cout << "TEXTURE: " << filename << " (" << size.x << "x" << size.y << ")\n";
+    }
+
+    ~Texture () { glDeleteTextures (1, &id); }
+
+    void bind ()
+    {
+        glActiveTexture (GL_TEXTURE0);
+        glBindTexture (GL_TEXTURE_2D, id);
+    }
+};
+
+
+/////////////
+// TexQuad //
+/////////////
+// Rettangolo con coordinate di texture (s,t) per vertice (UV-mapping, come
+// visto a lezione). Ogni vertice ha posizione (3), normale (3) e (s,t) (2).
+// E' costruito nel piano XY, centrato nell'origine, con normale +Z, e si
+// posiziona nella scena con una matrice di modellazione.
+// s_rep, t_rep: valore massimo di s e t, cioe' quante volte la texture si
+// ripete lungo i due lati (coordinate > 1 con wrap di tipo "repeat").
+
+class TexQuad
+{
+private:
+    GLuint vao = 0, vbo = 0, ebo = 0;
+
+public:
+    TexQuad (float w, float h, float s_rep, float t_rep)
+    {
+        float x = 0.5f * w, y = 0.5f * h;
+        float vertices[] = {
+            //  posizione          normale            (s, t)
+            -x, -y, 0.0f,    0.0f, 0.0f, 1.0f,    0.0f,  0.0f,
+             x, -y, 0.0f,    0.0f, 0.0f, 1.0f,    s_rep, 0.0f,
+             x,  y, 0.0f,    0.0f, 0.0f, 1.0f,    s_rep, t_rep,
+            -x,  y, 0.0f,    0.0f, 0.0f, 1.0f,    0.0f,  t_rep,
+        };
+        // due triangoli, antiorari visti dal lato della normale (+Z)
+        unsigned int indices[] = { 0, 1, 2,   0, 2, 3 };
+
+        glGenBuffers (1, &vbo);
+        glBindBuffer (GL_ARRAY_BUFFER, vbo);
+        glBufferData (GL_ARRAY_BUFFER, sizeof (vertices), vertices, GL_STATIC_DRAW);
+
+        glGenVertexArrays (1, &vao);
+        glBindVertexArray (vao);
+        // attributo 0: posizione, 1: normale, 2: coordinate di texture (s,t)
+        glVertexAttribPointer (0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof (float), (void*) 0);
+        glEnableVertexAttribArray (0);
+        glVertexAttribPointer (1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof (float), (void*) (3 * sizeof (float)));
+        glEnableVertexAttribArray (1);
+        glVertexAttribPointer (2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof (float), (void*) (6 * sizeof (float)));
+        glEnableVertexAttribArray (2);
+
+        glGenBuffers (1, &ebo);
+        glBindBuffer (GL_ELEMENT_ARRAY_BUFFER, ebo);
+        glBufferData (GL_ELEMENT_ARRAY_BUFFER, sizeof (indices), indices, GL_STATIC_DRAW);
+    }
+
+    ~TexQuad ()
+    {
+        glDeleteVertexArrays (1, &vao);
+        glDeleteBuffers (1, &vbo);
+        glDeleteBuffers (1, &ebo);
+    }
+
+    void draw ()
+    {
+        glBindVertexArray (vao);
+        glDrawElements (GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    }
+};
+
+
+////////////
+// Lights //
+////////////
+// Luci e materiale della scena. Tiene i parametri di una luce puntiforme in
+// posizione fissa nella sala, piu' la luce ambientale e il materiale, e li
+// invia come uniform allo shader. I nomi delle uniform (light.*, material.*)
+// corrispondono a quelli degli shader del corso.
+
+class Lights
+{
+public:
+    glm::vec3 light_pos   = {0.0f, ROOM_H - 0.3f, 0.0f};  // punto luce fisso, al centro sotto il soffitto
+    glm::vec3 light_val   = {1.0f, 1.0f, 0.97f};  // colore/intensita' della luce
+    glm::vec3 ambient_val = {0.32f, 0.32f, 0.35f};
+
+    glm::vec3 material_ambient   = {0.5f, 0.5f, 0.5f};
+    glm::vec3 material_diffuse   = {0.9f, 0.9f, 0.9f};
+    glm::vec3 material_specular  = {0.2f, 0.2f, 0.2f};
+    float     material_shininess = 24.0f;
+
+private:
+    GLint light_pos_loc = -1, light_val_loc = -1, ambient_val_loc = -1;
+    GLint mat_amb_loc = -1, mat_diff_loc = -1, mat_spec_loc = -1, mat_shin_loc = -1;
+
+public:
+    Lights (fcg::Shaders& shaders) { locations (shaders); }
+
+    void locations (fcg::Shaders& shaders)
+    {
+        light_pos_loc   = glGetUniformLocation (shaders.program, "light.direct_pos");
+        light_val_loc   = glGetUniformLocation (shaders.program, "light.direct_val");
+        ambient_val_loc = glGetUniformLocation (shaders.program, "light.ambient_val");
+        mat_amb_loc  = glGetUniformLocation (shaders.program, "material.ambient");
+        mat_diff_loc = glGetUniformLocation (shaders.program, "material.diffuse");
+        mat_spec_loc = glGetUniformLocation (shaders.program, "material.specular");
+        mat_shin_loc = glGetUniformLocation (shaders.program, "material.shininess");
+    }
+
+    // posizione della luce passata dall'esterno (serve per spostarla)
+    void set_position (const glm::vec3& p) { light_pos = p; }
+
+    void send ()
+    {
+        glUniform3fv (light_pos_loc, 1, &light_pos[0]);
+        glUniform3fv (light_val_loc, 1, &light_val[0]);
+        glUniform3fv (ambient_val_loc, 1, &ambient_val[0]);
+        glUniform3fv (mat_amb_loc, 1, &material_ambient[0]);
+        glUniform3fv (mat_diff_loc, 1, &material_diffuse[0]);
+        glUniform3fv (mat_spec_loc, 1, &material_specular[0]);
+        glUniform1fv (mat_shin_loc, 1, &material_shininess);
+    }
+};
+
+
+///////////
+// Scene //
+///////////
+// La scena della galleria, costruita in modo gerarchico come nel Capitolo 3
+// del Lab 7: ogni funzione draw_* riceve la matrice di modellazione
+// "genitore" (parent_mm) e la compone con la propria. Scene::draw parte da una
+// matrice root (identita') e la passa in cascata:
+//   sala -> piedistalli (posizionati rispetto alla sala)
+//        -> opere (posizionate rispetto al proprio piedistallo).
+// Se root fosse diversa dall'identita', tutta la scena ne erediterebbe la
+// trasformazione.
+
+class Scene
+{
+public:
+    Camera camera;
+    Lights lights;
+    Texture wall_tex;    // pietra, per le pareti
+    Texture floor_tex;   // legno, per il pavimento
+    TexQuad floor_quad;  // pavimento e soffitto  (ROOM_W x ROOM_L)
+    TexQuad end_quad;    // parete di fondo e d'ingresso (ROOM_W x ROOM_H)
+    TexQuad side_quad;   // pareti laterali (ROOM_L x ROOM_H)
+    GPUMesh cube;        // usata per i piedistalli
+    GPUMesh teapot, bunny, dragon, mushroom, apple, sphere; // opere
+
+private:
+    GLint model_loc = -1, vp_loc = -1, tr_inv_model_loc = -1, camera_pos_loc = -1;
+    GLint use_texture_loc = -1, tex_loc = -1;
+
+public:
+    Scene (const std::string& dirname, fcg::Shaders& shaders)
+        : camera (Setup::window_width, Setup::window_height),
+          lights (shaders),
+          wall_tex  (TEX_WALL),
+          floor_tex (TEX_FLOOR),
+          floor_quad (ROOM_W, ROOM_L, ROOM_W / TEX_TILE_W, ROOM_L / TEX_TILE_H),
+          end_quad   (ROOM_W, ROOM_H, ROOM_W / TEX_TILE_W, ROOM_H / TEX_TILE_H),
+          side_quad  (ROOM_L, ROOM_H, ROOM_L / TEX_TILE_W, ROOM_H / TEX_TILE_H),
+          cube     (dirname + "cube.off"),
+          teapot   (dirname + "teapot.off"),
+          bunny    (dirname + "bunny.off"),
+          dragon   (dirname + "dragon.off"),
+          mushroom (dirname + "mushroom.off"),
+          apple    (dirname + "apple.off"),
+          sphere   (dirname + "sphere.off")
+    {
+        locations (shaders);
+    }
+
+    void locations (fcg::Shaders& shaders)
+    {
+        model_loc        = glGetUniformLocation (shaders.program, "model");
+        vp_loc           = glGetUniformLocation (shaders.program, "vp");
+        tr_inv_model_loc = glGetUniformLocation (shaders.program, "tr_inv_model");
+        camera_pos_loc   = glGetUniformLocation (shaders.program, "camera_pos");
+        use_texture_loc  = glGetUniformLocation (shaders.program, "use_texture");
+        tex_loc          = glGetUniformLocation (shaders.program, "tex");
+        lights.locations (shaders);
+    }
+
+    void draw ()
+    {
+        glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        // uniform comuni a tutta la scena: view-projection, posizione della
+        // camera (per la speculare) e parametri di luce/materiale.
+        glUniformMatrix4fv (vp_loc, 1, GL_FALSE, &camera.vp[0][0]);
+        glm::vec3 eye = camera.eye ();
+        glUniform3fv (camera_pos_loc, 1, &eye[0]);
+        lights.send ();
+        glUniform1i (tex_loc, 0); // la texture attiva e' sempre sull'unita' 0
+
+        // radice della gerarchia: tutti gli oggetti ereditano questa matrice
+        glm::mat4 root = fcg::identity ();
+
+        draw_room (root);
+
+        // Piedistalli su due file lungo le pareti laterali (a 1.5 unita' dalla
+        // parete), su tre "campate" lungo la sala: resta un ampio corridoio
+        // centrale e spazio per girare attorno a ogni opera.
+        float x  = 0.5f * ROOM_W - 1.5f;
+        float dz = 0.25f * ROOM_L;
+        draw_pedestal_with_artwork (root * fcg::translation (-x, 0.0f,  dz), teapot,   0.7f);
+        draw_pedestal_with_artwork (root * fcg::translation ( x, 0.0f,  dz), bunny,    0.7f);
+        draw_pedestal_with_artwork (root * fcg::translation (-x, 0.0f, 0.0f), dragon,   0.7f);
+        draw_pedestal_with_artwork (root * fcg::translation ( x, 0.0f, 0.0f), mushroom, 0.7f);
+        draw_pedestal_with_artwork (root * fcg::translation (-x, 0.0f, -dz), apple,    0.7f);
+        draw_pedestal_with_artwork (root * fcg::translation ( x, 0.0f, -dz), sphere,   0.7f);
+    }
+
+private:
+    // Invia allo shader la matrice di modellazione e la sua inversa trasposta
+    // (per trasformare le normali).
+    void send_model (const glm::mat4& model)
+    {
+        glm::mat3 tr_inv = glm::transpose (glm::inverse (glm::mat3 (model)));
+        glUniformMatrix4fv (model_loc, 1, GL_FALSE, &model[0][0]);
+        glUniformMatrix3fv (tr_inv_model_loc, 1, GL_FALSE, &tr_inv[0][0]);
+    }
+
+    void draw_mesh (GPUMesh& m, const glm::mat4& model)
+    {
+        send_model (model);
+        m.draw ();
+    }
+
+    // Attiva una texture per i prossimi oggetti, o la disattiva con nullptr.
+    void set_texture (Texture* t)
+    {
+        if (t) {
+            t->bind ();
+            glUniform1i (use_texture_loc, 1);
+        } else {
+            glUniform1i (use_texture_loc, 0);
+        }
+    }
+
+    // La sala: pavimento, quattro pareti e soffitto, tutti rettangoli
+    // (TexQuad) rivolti verso l'interno, posizionati rispetto a parent_mm.
+    void draw_room (const glm::mat4& parent_mm)
+    {
+        float hw = 0.5f * ROOM_W, hl = 0.5f * ROOM_L, hh = 0.5f * ROOM_H;
+
+        // pavimento in legno: il rettangolo (normale +Z) ruotato di -90 gradi
+        // attorno a x diventa orizzontale (normale +Y), a quota y = 0
+        set_texture (&floor_tex);
+        send_model (parent_mm * fcg::rotation_x (-90.0f));
+        floor_quad.draw ();
+
+        // pareti in pietra, rivolte verso l'interno della sala
+        set_texture (&wall_tex);
+        send_model (parent_mm * fcg::translation (0.0f, hh, -hl));                             // fondo    (normale +Z)
+        end_quad.draw ();
+        send_model (parent_mm * fcg::translation (0.0f, hh,  hl) * fcg::rotation_y (180.0f));  // ingresso (normale -Z)
+        end_quad.draw ();
+        send_model (parent_mm * fcg::translation (-hw, hh, 0.0f) * fcg::rotation_y ( 90.0f));  // sinistra (normale +X)
+        side_quad.draw ();
+        send_model (parent_mm * fcg::translation ( hw, hh, 0.0f) * fcg::rotation_y (-90.0f));  // destra   (normale -X)
+        side_quad.draw ();
+
+        // soffitto senza texture: rettangolo ruotato di +90 gradi attorno a x
+        // (normale verso il basso), a quota ROOM_H
+        set_texture (nullptr);
+        send_model (parent_mm * fcg::translation (0.0f, ROOM_H, 0.0f) * fcg::rotation_x (90.0f));
+        floor_quad.draw ();
+    }
+
+    // Un piedistallo (il cubo riscalato) con la base nell'origine del sistema
+    // genitore. Restituisce l'altezza della sua cima (come draw_table nel lab).
+    float draw_pedestal (const glm::mat4& parent_mm)
+    {
+        const float w = 0.8f, h = 1.0f;
+        glm::mat4 mm = parent_mm
+                     * fcg::translation (0.0f, 0.5f * h, 0.0f)
+                     * fcg::scaling (w, h, w)
+                     * cube.to_unit_extent;
+        draw_mesh (cube, mm);
+        return h;
+    }
+
+    // Piedistallo con un'opera appoggiata sopra: l'opera e' posizionata
+    // rispetto al piedistallo, sulla sua cima. s = scala dell'opera.
+    void draw_pedestal_with_artwork (const glm::mat4& parent_mm, GPUMesh& art, float s)
+    {
+        float top = draw_pedestal (parent_mm);
+        float half_h = 0.5f * s * art.unit_extent.y;
+        glm::mat4 mm = parent_mm
+                     * fcg::translation (0.0f, top + half_h, 0.0f)
+                     * fcg::scaling (s)
+                     * art.to_unit_extent;
+        draw_mesh (art, mm);
+    }
+};
+
+
+////////////////////
+// SFML Callbacks //
+////////////////////
+
+void handle (const sf::Event::Resized& resized, Camera& camera)
+{
+    glViewport (0, 0, resized.size.x, resized.size.y);
+    camera.set_window_size (resized.size.x, resized.size.y);
+}
+
+// Stato dei tasti di movimento, aggiornato dagli eventi KeyPressed/
+// KeyReleased della finestra. Su macOS gli eventi finestra sono piu'
+// affidabili del polling globale sf::Keyboard::isKeyPressed (che richiede
+// il permesso "Input Monitoring" e altrimenti ritorna sempre "non premuto").
+struct MoveKeys { bool w = false, a = false, s = false, d = false, e = false, q = false; };
+
+void handle (const sf::Event::KeyPressed& key, bool& running, MoveKeys& mk)
+{
+    switch (key.scancode) {
+    case sf::Keyboard::Scancode::Escape: running = false; break;
+    case sf::Keyboard::Scancode::W: mk.w = true; break;
+    case sf::Keyboard::Scancode::A: mk.a = true; break;
+    case sf::Keyboard::Scancode::S: mk.s = true; break;
+    case sf::Keyboard::Scancode::D: mk.d = true; break;
+    case sf::Keyboard::Scancode::E: mk.e = true; break;
+    case sf::Keyboard::Scancode::Q: mk.q = true; break;
+    default: break;
+    }
+}
+
+void handle (const sf::Event::KeyReleased& key, MoveKeys& mk)
+{
+    switch (key.scancode) {
+    case sf::Keyboard::Scancode::W: mk.w = false; break;
+    case sf::Keyboard::Scancode::A: mk.a = false; break;
+    case sf::Keyboard::Scancode::S: mk.s = false; break;
+    case sf::Keyboard::Scancode::D: mk.d = false; break;
+    case sf::Keyboard::Scancode::E: mk.e = false; break;
+    case sf::Keyboard::Scancode::Q: mk.q = false; break;
+    default: break;
+    }
+}
+
+void handle (sf::Vector2f delta, Camera& camera)
+{
+    camera.pan_tilt (delta.x, delta.y);
+}
+
+void handle (const sf::Event::MouseButtonPressed& mouse_pressed, Camera& camera, sf::Window& window)
+{
+    if (mouse_pressed.button == sf::Mouse::Button::Left) {
+        bool pan_tilt_on = camera.pan_tilt_toggle ();
+        window.setMouseCursorGrabbed (pan_tilt_on);
+        window.setMouseCursorVisible (!pan_tilt_on);
+    }
+}
+
+
+//////////
+// Main //
+//////////
+
+int main (int argc, char* argv[])
+{
+    // argomento obbligatorio: cartella in cui si trovano le mesh .off
+    if (argc != 2) {
+        std::cout << "Uso: " << argv[0] << " <cartella_mesh>/\n"
+                  << "  es: " << argv[0] << " build/data/\n";
+        return 1;
+    }
+    std::string dirname = argv[1];
+    if (dirname.empty () || dirname.back () != '/')
+        dirname.push_back ('/');
+
+    Setup setup;
+    sf::Window& window = *setup.window;
+
+    fcg::Shaders shaders (SHADER_VERT, SHADER_FRAG);
+    shaders.use ();
+
+    Scene scene (dirname, shaders);
+
+    glEnable (GL_DEPTH_TEST);
+    glEnable (GL_CULL_FACE);
+    glCullFace (GL_BACK);
+
+    bool running = true;
+    sf::Clock clock;
+    fcg::RawMouse raw_mouse;
+    MoveKeys mk;
+    while (running)
+    {
+        while (const std::optional event = window.pollEvent ())
+        {
+            if (event->is<sf::Event::Closed> ())
+                running = false;
+            else if (const auto* resized = event->getIf<sf::Event::Resized> ())
+                handle (*resized, scene.camera);
+            else if (const auto* key_pressed = event->getIf<sf::Event::KeyPressed> ())
+                handle (*key_pressed, running, mk);
+            else if (const auto* key_released = event->getIf<sf::Event::KeyReleased> ())
+                handle (*key_released, mk);
+            else if (const auto* mouse_pressed = event->getIf<sf::Event::MouseButtonPressed> ())
+                handle (*mouse_pressed, scene.camera, window);
+            else if (const auto* mouse_moved_raw = event->getIf<sf::Event::MouseMovedRaw> ())
+                raw_mouse.event (*mouse_moved_raw);
+        }
+        handle (raw_mouse.delta (), scene.camera);
+
+        float elapsed = clock.restart ().asSeconds ();
+        float fwd    = (mk.w ? 1.0f : 0.0f) - (mk.s ? 1.0f : 0.0f);
+        float strafe = (mk.d ? 1.0f : 0.0f) - (mk.a ? 1.0f : 0.0f);
+        float up     = (mk.e ? 1.0f : 0.0f) - (mk.q ? 1.0f : 0.0f);
+        scene.camera.move (fwd, strafe, up, elapsed);
+
+        glClearColor (0.08f, 0.08f, 0.1f, 1.0f);
+        scene.draw ();
+        window.display ();
+    }
+
+    return 0;
+}

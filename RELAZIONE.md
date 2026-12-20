@@ -81,6 +81,20 @@ interpolazione bilineare per la magnificazione. Gli shader
 `shader_phong_tex.vert/.frag` estendono il Phong del corso con le coordinate
 `(s,t)` e una texture opzionale; piedistalli e opere restano senza texture.
 
+### Tappa08 — Sala grande parametrica, scena gerarchica
+Seguendo il Capitolo 3 della scheda del Lab 7 ("Scena contenente diversi
+oggetti"), la scena è riorganizzata in modo gerarchico: ogni funzione
+`draw_*` riceve la matrice di modellazione genitore (`parent_mm`) e la compone
+con la propria; `Scene::draw` parte da una matrice `root` e la passa in
+cascata (sala → piedistalli → opere appoggiate sui piedistalli).
+`draw_pedestal` restituisce l'altezza della propria cima, come `draw_table` nel
+laboratorio, così l'opera si posiziona rispetto al piedistallo. Le misure
+della sala sono raccolte in costanti (`ROOM_W`, `ROOM_L`, `ROOM_H`), da cui si
+calcolano pareti, pavimento, ripetizione delle texture, posizione dei
+piedistalli, della camera e della luce. La sala diventa più grande (10 × 30,
+alta 4), chiusa su quattro lati e con soffitto, con i piedistalli su due file
+lungo le pareti e spazio per girare attorno a ogni opera.
+
 *(le tappe successive verranno descritte qui mano a mano che vengono
 sviluppate: cosa aggiungono, eventuali difficoltà incontrate e soluzioni
 adottate)*
@@ -124,6 +138,13 @@ adottate)*
   `GL_MIRRORED_REPEAT` (ogni ripetizione è specchiata rispetto alla
   precedente). In alternativa si possono usare texture già progettate per
   ripetersi ("seamless").
+
+- **Gerarchia di modellazione invece di posizioni assolute.** Fino alla
+  Tappa07 ogni oggetto era disegnato con coordinate assolute nel mondo. Dalla
+  Tappa08 si usa lo schema del Lab 7 con le matrici `parent_mm`: spostare un
+  piedistallo sposta automaticamente anche la sua opera, e le misure della sala
+  sono parametri unici da cui dipende tutto il resto (cambiare la dimensione
+  della galleria è una modifica di una riga).
 
 *(altre scelte non banali verranno aggiunte qui durante lo sviluppo — es.
 come si adatta la gestione delle luci da "relativa alla camera" a "fissa
